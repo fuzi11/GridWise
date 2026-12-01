@@ -6,8 +6,8 @@ import gridwise.exception.ValidasiException;
 import gridwise.model.StatusSumber;
 import gridwise.model.SumberEnergi;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -19,7 +19,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Antarmuka Operator untuk mengatur status gangguan/pemulihan sumber energi (UC06, SD04).
+ * Antarmuka Operator modern untuk mengatur gangguan/pemulihan sumber energi.
  */
 public class GangguanPanel extends JPanel {
     private final MicrogridController controller;
@@ -28,35 +28,54 @@ public class GangguanPanel extends JPanel {
 
     public GangguanPanel(MicrogridController controller) {
         this.controller = controller;
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(ThemeUI.BG_CANVAS);
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
 
-        JLabel lblJudul = new JLabel("Status Sumber Energi");
-        lblJudul.setFont(new Font("SansSerif", Font.BOLD, 14));
-        add(lblJudul, BorderLayout.NORTH);
+        ThemeUI.RoundedPanel card = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        card.setLayout(new BorderLayout(12, 12));
+        card.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+
+        JPanel header = new JPanel(new BorderLayout(4, 4));
+        header.setOpaque(false);
+        JLabel lblJudul = new JLabel("Manajemen Status Operasional & Gangguan Sumber Energi");
+        lblJudul.setFont(ThemeUI.FONT_SUBTITLE);
+        lblJudul.setForeground(ThemeUI.TEXT_PRIMARY);
+        JLabel lblSub = new JLabel("Sumber yang ditandai 'Terganggu' tidak akan menyuplai daya pada simulasi berikutnya (BR06).");
+        lblSub.setFont(ThemeUI.FONT_SMALL);
+        lblSub.setForeground(ThemeUI.TEXT_SECONDARY);
+        header.add(lblJudul, BorderLayout.NORTH);
+        header.add(lblSub, BorderLayout.SOUTH);
+        card.add(header, BorderLayout.NORTH);
 
         modelTabel = new DefaultTableModel(
-                new String[]{"Nama", "Jenis", "Kapasitas (kW)", "Status"}, 0) {
+                new String[]{"Nama Sumber", "Jenis", "Kapasitas (kW)", "Status Operasional"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         tabelSumber = new JTable(modelTabel);
+        ThemeUI.styleTable(tabelSumber);
+        tabelSumber.getColumnModel().getColumn(3).setCellRenderer(new ThemeUI.StatusBadgeRenderer());
         tabelSumber.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelSumber.setRowHeight(25);
-        add(new JScrollPane(tabelSumber), BorderLayout.CENTER);
 
-        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-        JButton btnTerganggu = new JButton("Tandai Terganggu");
-        JButton btnPulihkan = new JButton("Pulihkan (Aktif)");
+        JScrollPane scroll = new JScrollPane(tabelSumber);
+        scroll.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        card.add(scroll, BorderLayout.CENTER);
+
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        panelTombol.setOpaque(false);
+        JButton btnTerganggu = ThemeUI.createDangerButton("Tandai Terganggu");
+        JButton btnPulihkan = ThemeUI.createPrimaryButton("Pulihkan (Aktif)");
         panelTombol.add(btnTerganggu);
         panelTombol.add(btnPulihkan);
-        add(panelTombol, BorderLayout.SOUTH);
+        card.add(panelTombol, BorderLayout.SOUTH);
 
         btnTerganggu.addActionListener(e -> prosesUbahStatus(StatusSumber.TERGANGGU));
         btnPulihkan.addActionListener(e -> prosesUbahStatus(StatusSumber.AKTIF));
 
+        add(card, BorderLayout.CENTER);
         tampilkanStatusSumber();
     }
 
@@ -95,7 +114,7 @@ public class GangguanPanel extends JPanel {
         int konfirmasi = JOptionPane.showConfirmDialog(
                 this,
                 "Ubah status \"" + nama + "\" menjadi " + labelStatus + "?",
-                "Konfirmasi",
+                "Konfirmasi Perubahan Status",
                 JOptionPane.YES_NO_OPTION);
 
         if (konfirmasi == JOptionPane.YES_OPTION) {

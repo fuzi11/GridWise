@@ -13,10 +13,11 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.util.Collections;
@@ -36,7 +37,7 @@ import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Dashboard Operator untuk menjalankan simulasi dan memantau distribusi energi (UC04, UC05, UC07).
+ * Dashboard Operator modern untuk menjalankan simulasi dan memantau distribusi energi.
  */
 public class SimulasiPanel extends JPanel {
     private final SimulasiController simulasiController;
@@ -62,8 +63,9 @@ public class SimulasiPanel extends JPanel {
         this.simulasiController = simulasiController;
         this.microgridController = microgridController;
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(ThemeUI.BG_CANVAS);
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
 
         add(buatPanelKontrolDanRingkasan(), BorderLayout.NORTH);
         add(buatPanelTengah(), BorderLayout.CENTER);
@@ -73,44 +75,67 @@ public class SimulasiPanel extends JPanel {
     }
 
     private JPanel buatPanelKontrolDanRingkasan() {
-        JPanel container = new JPanel(new BorderLayout(8, 8));
+        JPanel container = new JPanel(new BorderLayout(10, 10));
+        container.setOpaque(false);
 
         // Baris Kontrol Simulasi
-        JPanel panelKontrol = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
-        panelKontrol.setBorder(BorderFactory.createEtchedBorder());
+        ThemeUI.RoundedPanel panelKontrol = new ThemeUI.RoundedPanel(12, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        panelKontrol.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 10));
+        panelKontrol.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
 
         tfDurasi = new JTextField("24", 6);
+        ThemeUI.styleTextField(tfDurasi);
         cbSkenario = new JComboBox<>(SkenarioCuaca.daftarBawaan().toArray(new SkenarioCuaca[0]));
-        JButton btnJalankan = new JButton("Jalankan");
-        JButton btnReset = new JButton("Atur ulang");
+        ThemeUI.styleComboBox(cbSkenario);
 
-        panelKontrol.add(new JLabel("Durasi (jam):"));
+        JButton btnJalankan = ThemeUI.createPrimaryButton("Jalankan Simulasi");
+        JButton btnReset = ThemeUI.createSecondaryButton("Atur Ulang");
+
+        JLabel lblDur = new JLabel("Durasi (jam):");
+        lblDur.setFont(ThemeUI.FONT_BOLD);
+        lblDur.setForeground(ThemeUI.TEXT_SECONDARY);
+
+        JLabel lblSken = new JLabel("Skenario Cuaca:");
+        lblSken.setFont(ThemeUI.FONT_BOLD);
+        lblSken.setForeground(ThemeUI.TEXT_SECONDARY);
+
+        panelKontrol.add(lblDur);
         panelKontrol.add(tfDurasi);
-        panelKontrol.add(new JLabel("Skenario cuaca:"));
+        panelKontrol.add(lblSken);
         panelKontrol.add(cbSkenario);
         panelKontrol.add(btnJalankan);
         panelKontrol.add(btnReset);
 
-        // 5 Kartu Ringkasan Energi & Level Baterai
-        JPanel panelKartu = new JPanel(new GridLayout(1, 5, 8, 8));
+        // 5 Kartu Ringkasan KPI
+        JPanel panelKartu = new JPanel(new GridLayout(1, 5, 10, 10));
+        panelKartu.setOpaque(false);
+
         lblTotalProduksi = new JLabel("0,0 kWh");
         lblTotalKonsumsi = new JLabel("0,0 kWh");
         lblEnergiCadangan = new JLabel("0,0 kWh");
         lblEnergiTerbuang = new JLabel("0,0 kWh");
 
-        panelKartu.add(buatKartu("Total produksi", lblTotalProduksi));
-        panelKartu.add(buatKartu("Total konsumsi", lblTotalKonsumsi));
-        panelKartu.add(buatKartu("Energi cadangan", lblEnergiCadangan));
-        panelKartu.add(buatKartu("Energi terbuang", lblEnergiTerbuang));
+        panelKartu.add(buatKartuKPI("TOTAL PRODUKSI", lblTotalProduksi, ThemeUI.PRIMARY_EMERALD));
+        panelKartu.add(buatKartuKPI("TOTAL KONSUMSI", lblTotalKonsumsi, ThemeUI.ACCENT_BLUE));
+        panelKartu.add(buatKartuKPI("ENERGI CADANGAN", lblEnergiCadangan, ThemeUI.ACCENT_AMBER));
+        panelKartu.add(buatKartuKPI("ENERGI TERBUANG", lblEnergiTerbuang, ThemeUI.DANGER_RED));
 
-        JPanel kartuBaterai = new JPanel(new BorderLayout(4, 4));
-        kartuBaterai.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.GRAY),
-                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
-        lblJudulBaterai = new JLabel("Level baterai");
+        ThemeUI.RoundedPanel kartuBaterai = new ThemeUI.RoundedPanel(12, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        kartuBaterai.setLayout(new BorderLayout(4, 6));
+        kartuBaterai.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+
+        lblJudulBaterai = new JLabel("LEVEL BATERAI");
+        lblJudulBaterai.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        lblJudulBaterai.setForeground(ThemeUI.TEXT_SECONDARY);
+
         barBaterai = new JProgressBar(0, 100);
+        barBaterai.setForeground(ThemeUI.PRIMARY_EMERALD);
+        barBaterai.setBackground(new Color(226, 232, 240));
+        barBaterai.setPreferredSize(new Dimension(0, 14));
+
         lblDetailBaterai = new JLabel("0% (0,0 / 0,0 kWh)");
-        lblDetailBaterai.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblDetailBaterai.setFont(ThemeUI.FONT_BOLD);
+        lblDetailBaterai.setForeground(ThemeUI.TEXT_PRIMARY);
 
         kartuBaterai.add(lblJudulBaterai, BorderLayout.NORTH);
         kartuBaterai.add(barBaterai, BorderLayout.CENTER);
@@ -125,31 +150,58 @@ public class SimulasiPanel extends JPanel {
         return container;
     }
 
-    private JPanel buatKartu(String judul, JLabel lblNilai) {
-        JPanel kartu = new JPanel(new BorderLayout(4, 4));
-        kartu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.GRAY),
-                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+    private JPanel buatKartuKPI(String judul, JLabel lblNilai, Color warnaAksen) {
+        ThemeUI.RoundedPanel kartu = new ThemeUI.RoundedPanel(12, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        kartu.setLayout(new BorderLayout(4, 4));
+        kartu.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+
         JLabel lblTitle = new JLabel(judul);
-        lblNilai.setFont(new Font("SansSerif", Font.BOLD, 18));
+        lblTitle.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        lblTitle.setForeground(ThemeUI.TEXT_SECONDARY);
+
+        lblNilai.setFont(ThemeUI.FONT_KPI);
+        lblNilai.setForeground(warnaAksen);
+
         kartu.add(lblTitle, BorderLayout.NORTH);
         kartu.add(lblNilai, BorderLayout.CENTER);
         return kartu;
     }
 
     private JPanel buatPanelTengah() {
-        JPanel panel = new JPanel(new GridLayout(1, 2, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(1, 2, 12, 12));
+        panel.setOpaque(false);
 
-        JPanel boxGrafik = new JPanel(new BorderLayout());
-        boxGrafik.setBorder(BorderFactory.createTitledBorder("Produksi vs konsumsi per jam (kW)"));
+        ThemeUI.RoundedPanel boxGrafik = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        boxGrafik.setLayout(new BorderLayout(6, 6));
+        boxGrafik.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+
+        JLabel lblGrafik = new JLabel("Grafik Produksi vs Konsumsi per Jam (kW)");
+        lblGrafik.setFont(ThemeUI.FONT_SUBTITLE);
+        lblGrafik.setForeground(ThemeUI.TEXT_PRIMARY);
+        boxGrafik.add(lblGrafik, BorderLayout.NORTH);
+
         panelGrafik = new GrafikPanel();
+        panelGrafik.setOpaque(false);
         boxGrafik.add(panelGrafik, BorderLayout.CENTER);
 
-        JPanel boxPeringatan = new JPanel(new BorderLayout());
-        boxPeringatan.setBorder(BorderFactory.createTitledBorder("Peringatan"));
+        ThemeUI.RoundedPanel boxPeringatan = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        boxPeringatan.setLayout(new BorderLayout(8, 8));
+        boxPeringatan.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+
+        JLabel lblWarn = new JLabel("Log Peringatan & Status Sistem");
+        lblWarn.setFont(ThemeUI.FONT_SUBTITLE);
+        lblWarn.setForeground(ThemeUI.TEXT_PRIMARY);
+        boxPeringatan.add(lblWarn, BorderLayout.NORTH);
+
         modelPeringatan = new DefaultListModel<>();
         JList<String> listPeringatan = new JList<>(modelPeringatan);
-        boxPeringatan.add(new JScrollPane(listPeringatan), BorderLayout.CENTER);
+        listPeringatan.setFont(ThemeUI.FONT_REGULAR);
+        listPeringatan.setFixedCellHeight(26);
+        listPeringatan.setBackground(new Color(248, 250, 252));
+
+        JScrollPane scrollWarn = new JScrollPane(listPeringatan);
+        scrollWarn.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        boxPeringatan.add(scrollWarn, BorderLayout.CENTER);
 
         panel.add(boxGrafik);
         panel.add(boxPeringatan);
@@ -157,20 +209,29 @@ public class SimulasiPanel extends JPanel {
     }
 
     private JPanel buatPanelTabelBawah() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(BorderFactory.createTitledBorder("Hasil per jam"));
-        panel.setPreferredSize(new Dimension(0, 180));
+        ThemeUI.RoundedPanel panel = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        panel.setLayout(new BorderLayout(6, 6));
+        panel.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        panel.setPreferredSize(new Dimension(0, 195));
+
+        JLabel lblTabel = new JLabel("Rincian Distribusi Energi per Jam");
+        lblTabel.setFont(ThemeUI.FONT_SUBTITLE);
+        lblTabel.setForeground(ThemeUI.TEXT_PRIMARY);
+        panel.add(lblTabel, BorderLayout.NORTH);
 
         modelTabelJam = new DefaultTableModel(
-                new String[]{"Jam", "Produksi (kWh)", "Konsumsi (kWh)", "Level baterai", "Cadangan (kWh)", "Terbuang (kWh)", "Beban diputus"}, 0) {
+                new String[]{"Jam ke-", "Produksi (kWh)", "Konsumsi (kWh)", "Level Baterai", "Cadangan (kWh)", "Terbuang (kWh)", "Beban Diputus"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         JTable tabel = new JTable(modelTabelJam);
-        tabel.setRowHeight(22);
-        panel.add(new JScrollPane(tabel), BorderLayout.CENTER);
+        ThemeUI.styleTable(tabel);
+
+        JScrollPane scroll = new JScrollPane(tabel);
+        scroll.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        panel.add(scroll, BorderLayout.CENTER);
         return panel;
     }
 
@@ -202,8 +263,9 @@ public class SimulasiPanel extends JPanel {
         if (!catatan.isEmpty()) {
             CatatanSimulasi terakhir = catatan.get(catatan.size() - 1);
             int persen = (int) Math.round((terakhir.getLevelBaterai() / kapasitas) * 100.0);
-            lblJudulBaterai.setText("Level baterai (jam " + terakhir.getJamKe() + ")");
+            lblJudulBaterai.setText("LEVEL BATERAI (JAM " + terakhir.getJamKe() + ")");
             barBaterai.setValue(persen);
+            barBaterai.setForeground(persen <= 20 ? ThemeUI.DANGER_RED : ThemeUI.PRIMARY_EMERALD);
             lblDetailBaterai.setText(String.format("%d%% (%.1f / %.1f kWh)", persen, terakhir.getLevelBaterai(), kapasitas));
         }
 
@@ -233,23 +295,24 @@ public class SimulasiPanel extends JPanel {
         for (CatatanSimulasi c : simulasiTerakhir.getDaftarCatatan()) {
             if (c.adaPeringatan()) {
                 if (!c.getBebanDiputus().isEmpty()) {
-                    modelPeringatan.addElement("Jam " + c.getJamKe() + ": beban diputus (" + String.join(", ", c.getBebanDiputus()) + ")");
+                    modelPeringatan.addElement("[!] Jam " + c.getJamKe() + ": Beban diputus (" + String.join(", ", c.getBebanDiputus()) + ")");
                 }
                 if (c.isBateraiMinimum()) {
-                    modelPeringatan.addElement("Jam " + c.getJamKe() + ": baterai mencapai batas minimum 20%");
+                    modelPeringatan.addElement("[!] Jam " + c.getJamKe() + ": Baterai mencapai batas minimum 20%");
                 }
             }
         }
         if (modelPeringatan.isEmpty()) {
-            modelPeringatan.addElement("Tidak ada peringatan. Seluruh beban terlayani dengan aman.");
+            modelPeringatan.addElement("[OK] Tidak ada peringatan. Seluruh beban terlayani dengan aman.");
         }
     }
 
     public void tampilkanStatusAwalBaterai() {
         Baterai bat = microgridController.getMicrogrid().getBaterai();
         int persen = (int) Math.round((bat.getLevelAwal() / bat.getKapasitas()) * 100.0);
-        lblJudulBaterai.setText("Level baterai (awal)");
+        lblJudulBaterai.setText("LEVEL BATERAI (AWAL)");
         barBaterai.setValue(persen);
+        barBaterai.setForeground(ThemeUI.PRIMARY_EMERALD);
         lblDetailBaterai.setText(String.format("%d%% (%.1f / %.1f kWh)", persen, bat.getLevelAwal(), bat.getKapasitas()));
     }
 
@@ -266,9 +329,6 @@ public class SimulasiPanel extends JPanel {
         tampilkanStatusAwalBaterai();
     }
 
-    /**
-     * Panel grafik garis sederhana untuk membandingkan kurva produksi dan konsumsi per jam.
-     */
     private static class GrafikPanel extends JPanel {
         private List<CatatanSimulasi> data = Collections.emptyList();
 
@@ -283,37 +343,38 @@ public class SimulasiPanel extends JPanel {
             Graphics2D g2 = (Graphics2D) g;
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            int padKiri = 45;
+            int padKiri = 48;
             int padKanan = 20;
             int padAtas = 28;
-            int padBawah = 28;
+            int padBawah = 26;
             int w = getWidth() - padKiri - padKanan;
             int h = getHeight() - padAtas - padBawah;
 
             if (w <= 20 || h <= 20) return;
 
-            // Legenda
-            g2.setColor(new Color(0, 120, 60));
-            g2.setStroke(new BasicStroke(2.2f));
-            g2.drawLine(padKiri, 14, padKiri + 25, 14);
-            g2.setColor(Color.DARK_GRAY);
-            g2.drawString("Produksi", padKiri + 30, 18);
+            // Legenda modern
+            g2.setFont(ThemeUI.FONT_SMALL);
+            g2.setColor(ThemeUI.PRIMARY_EMERALD);
+            g2.fillRoundRect(padKiri, 6, 14, 14, 4, 4);
+            g2.setColor(ThemeUI.TEXT_PRIMARY);
+            g2.drawString("Produksi Terbarukan", padKiri + 20, 17);
 
-            Stroke dashed = new BasicStroke(2.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0, new float[]{6}, 0);
-            g2.setColor(new Color(200, 60, 30));
-            g2.setStroke(dashed);
-            g2.drawLine(padKiri + 100, 14, padKiri + 125, 14);
-            g2.setColor(Color.DARK_GRAY);
-            g2.drawString("Konsumsi", padKiri + 130, 18);
+            g2.setColor(ThemeUI.ACCENT_BLUE);
+            g2.fillRoundRect(padKiri + 155, 6, 14, 14, 4, 4);
+            g2.setColor(ThemeUI.TEXT_PRIMARY);
+            g2.drawString("Konsumsi Beban", padKiri + 175, 17);
 
-            // Sumbu
+            // Garis grid horizontal halus
+            g2.setColor(ThemeUI.BORDER_LIGHT);
             g2.setStroke(new BasicStroke(1.0f));
-            g2.setColor(Color.GRAY);
-            g2.drawLine(padKiri, padAtas, padKiri, padAtas + h);
-            g2.drawLine(padKiri, padAtas + h, padKiri + w, padAtas + h);
+            for (int i = 0; i <= 4; i++) {
+                int yGrid = padAtas + (i * h) / 4;
+                g2.drawLine(padKiri, yGrid, padKiri + w, yGrid);
+            }
 
             if (data.isEmpty()) {
-                g2.drawString("Jalankan simulasi untuk melihat grafik", padKiri + 20, padAtas + h / 2);
+                g2.setColor(ThemeUI.TEXT_SECONDARY);
+                g2.drawString("Klik 'Jalankan Simulasi' untuk menampilkan kurva energi", padKiri + 25, padAtas + h / 2);
                 return;
             }
 
@@ -323,10 +384,11 @@ public class SimulasiPanel extends JPanel {
             }
             maksY = Math.ceil(maksY);
 
-            g2.drawString(String.format("%.0f kW", maksY), 5, padAtas + 10);
+            g2.setColor(ThemeUI.TEXT_SECONDARY);
+            g2.drawString(String.format("%.0f kW", maksY), 4, padAtas + 8);
             g2.drawString("0 kW", 12, padAtas + h);
             g2.drawString("Jam 1", padKiri, padAtas + h + 16);
-            g2.drawString("Jam " + data.size(), padKiri + w - 35, padAtas + h + 16);
+            g2.drawString("Jam " + data.size(), padKiri + w - 38, padAtas + h + 16);
 
             int n = data.size();
             int[] xPoints = new int[n];
@@ -340,13 +402,30 @@ public class SimulasiPanel extends JPanel {
                 yKons[i] = padAtas + h - (int) Math.round((c.getTotalKonsumsi() / maksY) * h);
             }
 
-            g2.setColor(new Color(0, 120, 60));
-            g2.setStroke(new BasicStroke(2.2f));
-            if (n > 1) g2.drawPolyline(xPoints, yProd, n);
+            if (n > 1) {
+                // Area gradasi di bawah kurva Produksi
+                Polygon areaProd = new Polygon();
+                areaProd.addPoint(xPoints[0], padAtas + h);
+                for (int i = 0; i < n; i++) {
+                    areaProd.addPoint(xPoints[i], yProd[i]);
+                }
+                areaProd.addPoint(xPoints[n - 1], padAtas + h);
+                g2.setPaint(new GradientPaint(
+                        0, padAtas, new Color(16, 185, 129, 75),
+                        0, padAtas + h, new Color(16, 185, 129, 5)));
+                g2.fillPolygon(areaProd);
 
-            g2.setColor(new Color(200, 60, 30));
-            g2.setStroke(dashed);
-            if (n > 1) g2.drawPolyline(xPoints, yKons, n);
+                // Garis Produksi
+                g2.setColor(ThemeUI.PRIMARY_EMERALD);
+                g2.setStroke(new BasicStroke(2.5f));
+                g2.drawPolyline(xPoints, yProd, n);
+
+                // Garis Konsumsi (putus-putus biru)
+                Stroke dashed = new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 0, new float[]{6, 4}, 0);
+                g2.setColor(ThemeUI.ACCENT_BLUE);
+                g2.setStroke(dashed);
+                g2.drawPolyline(xPoints, yKons, n);
+            }
         }
     }
 }

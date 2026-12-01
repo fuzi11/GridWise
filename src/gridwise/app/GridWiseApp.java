@@ -28,7 +28,6 @@ public class GridWiseApp {
         SwingUtilities.invokeLater(() -> {
             try {
                 KoneksiDatabase koneksi = KoneksiDatabase.getInstance();
-                koneksi.inisialisasiSkema();
 
                 MicrogridRepository microgridRepo = new MySQLMicrogridRepository(koneksi);
                 SimulasiRepository simulasiRepo = new MySQLSimulasiRepository(koneksi);

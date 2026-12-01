@@ -5,9 +5,9 @@ import gridwise.exception.PenyimpananException;
 import gridwise.model.CatatanSimulasi;
 import gridwise.model.Simulasi;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -21,7 +21,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Antarmuka Operator untuk melihat daftar dan detail riwayat simulasi tersimpan (UC08, F10).
+ * Antarmuka Operator modern untuk melihat daftar dan detail riwayat simulasi tersimpan.
  */
 public class RiwayatPanel extends JPanel {
     private final SimulasiController controller;
@@ -33,74 +33,92 @@ public class RiwayatPanel extends JPanel {
 
     public RiwayatPanel(SimulasiController controller) {
         this.controller = controller;
-        setLayout(new BorderLayout(12, 12));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setLayout(new BorderLayout(14, 14));
+        setBackground(ThemeUI.BG_CANVAS);
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
 
-        // Panel Kiri: Daftar Simulasi
-        JPanel panelKiri = new JPanel(new BorderLayout(8, 8));
-        panelKiri.setPreferredSize(new Dimension(380, 0));
-        JLabel lblDaftar = new JLabel("Daftar Simulasi");
-        lblDaftar.setFont(new Font("SansSerif", Font.BOLD, 14));
-        panelKiri.add(lblDaftar, BorderLayout.NORTH);
+        // Kartu Kiri: Daftar Simulasi
+        ThemeUI.RoundedPanel cardKiri = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardKiri.setLayout(new BorderLayout(10, 10));
+        cardKiri.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+        cardKiri.setPreferredSize(new Dimension(390, 0));
+
+        JLabel lblDaftar = new JLabel("Daftar Riwayat Simulasi");
+        lblDaftar.setFont(ThemeUI.FONT_SUBTITLE);
+        lblDaftar.setForeground(ThemeUI.TEXT_PRIMARY);
+        cardKiri.add(lblDaftar, BorderLayout.NORTH);
 
         modelDaftar = new DefaultTableModel(
-                new String[]{"ID", "Waktu mulai", "Durasi", "Skenario"}, 0) {
+                new String[]{"ID", "Waktu Mulai", "Durasi", "Skenario"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         tabelDaftar = new JTable(modelDaftar);
+        ThemeUI.styleTable(tabelDaftar);
         tabelDaftar.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelDaftar.setRowHeight(24);
-        panelKiri.add(new JScrollPane(tabelDaftar), BorderLayout.CENTER);
+
+        JScrollPane scrollDaftar = new JScrollPane(tabelDaftar);
+        scrollDaftar.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        cardKiri.add(scrollDaftar, BorderLayout.CENTER);
 
         JPanel panelBtn = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JButton btnDetail = new JButton("Lihat Detail");
-        JButton btnSegarkan = new JButton("Segarkan");
+        panelBtn.setOpaque(false);
+        JButton btnDetail = ThemeUI.createBlueButton("Lihat Detail");
+        JButton btnSegarkan = ThemeUI.createSecondaryButton("Segarkan");
         panelBtn.add(btnDetail);
         panelBtn.add(btnSegarkan);
-        panelKiri.add(panelBtn, BorderLayout.SOUTH);
+        cardKiri.add(panelBtn, BorderLayout.SOUTH);
 
-        // Panel Kanan: Ringkasan & Hasil per Jam
-        JPanel panelKanan = new JPanel(new BorderLayout(8, 8));
+        // Kartu Kanan: Ringkasan & Hasil per Jam
+        ThemeUI.RoundedPanel cardKanan = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardKanan.setLayout(new BorderLayout(10, 10));
+        cardKanan.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
         JPanel panelAtasKanan = new JPanel(new BorderLayout(6, 6));
+        panelAtasKanan.setOpaque(false);
         lblJudulDetail = new JLabel("Ringkasan Simulasi");
-        lblJudulDetail.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblJudulDetail.setFont(ThemeUI.FONT_SUBTITLE);
+        lblJudulDetail.setForeground(ThemeUI.TEXT_PRIMARY);
         panelAtasKanan.add(lblJudulDetail, BorderLayout.NORTH);
 
         modelRingkasan = new DefaultTableModel(
-                new String[]{"Produksi (kWh)", "Konsumsi (kWh)", "Cadangan (kWh)", "Terbuang (kWh)", "Jam beban diputus"}, 0) {
+                new String[]{"Produksi (kWh)", "Konsumsi (kWh)", "Cadangan (kWh)", "Terbuang (kWh)", "Jam Beban Diputus"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         JTable tabelRingkasan = new JTable(modelRingkasan);
-        tabelRingkasan.setRowHeight(24);
+        ThemeUI.styleTable(tabelRingkasan);
         JScrollPane scrollRingkasan = new JScrollPane(tabelRingkasan);
-        scrollRingkasan.setPreferredSize(new Dimension(0, 55));
+        scrollRingkasan.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        scrollRingkasan.setPreferredSize(new Dimension(0, 72));
         panelAtasKanan.add(scrollRingkasan, BorderLayout.CENTER);
 
         JPanel panelBawahKanan = new JPanel(new BorderLayout(6, 6));
-        JLabel lblHasilJam = new JLabel("Hasil per jam");
-        lblHasilJam.setFont(new Font("SansSerif", Font.BOLD, 13));
+        panelBawahKanan.setOpaque(false);
+        JLabel lblHasilJam = new JLabel("Catatan Hasil per Jam");
+        lblHasilJam.setFont(ThemeUI.FONT_BOLD);
+        lblHasilJam.setForeground(ThemeUI.TEXT_SECONDARY);
         panelBawahKanan.add(lblHasilJam, BorderLayout.NORTH);
 
         modelDetailJam = new DefaultTableModel(
-                new String[]{"Jam", "Produksi (kWh)", "Konsumsi (kWh)", "Baterai (kWh)", "Cadangan (kWh)", "Terbuang (kWh)", "Beban diputus"}, 0) {
+                new String[]{"Jam", "Produksi (kWh)", "Konsumsi (kWh)", "Baterai (kWh)", "Cadangan (kWh)", "Terbuang (kWh)", "Beban Diputus"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         JTable tabelDetail = new JTable(modelDetailJam);
-        tabelDetail.setRowHeight(23);
-        panelBawahKanan.add(new JScrollPane(tabelDetail), BorderLayout.CENTER);
+        ThemeUI.styleTable(tabelDetail);
+        JScrollPane scrollDetail = new JScrollPane(tabelDetail);
+        scrollDetail.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        panelBawahKanan.add(scrollDetail, BorderLayout.CENTER);
 
-        panelKanan.add(panelAtasKanan, BorderLayout.NORTH);
-        panelKanan.add(panelBawahKanan, BorderLayout.CENTER);
+        cardKanan.add(panelAtasKanan, BorderLayout.NORTH);
+        cardKanan.add(panelBawahKanan, BorderLayout.CENTER);
 
         btnDetail.addActionListener(e -> {
             int row = tabelDaftar.getSelectedRow();
@@ -114,8 +132,8 @@ public class RiwayatPanel extends JPanel {
 
         btnSegarkan.addActionListener(e -> tampilkanRiwayat());
 
-        add(panelKiri, BorderLayout.WEST);
-        add(panelKanan, BorderLayout.CENTER);
+        add(cardKiri, BorderLayout.WEST);
+        add(cardKanan, BorderLayout.CENTER);
         tampilkanRiwayat();
     }
 
@@ -146,7 +164,7 @@ public class RiwayatPanel extends JPanel {
             Simulasi s = controller.ambilDetail(id);
             if (s == null) return;
 
-            lblJudulDetail.setText("Ringkasan Simulasi #" + s.getId() + " (" + s.getSkenario().getNama() + ")");
+            lblJudulDetail.setText("Ringkasan Simulasi #" + s.getId() + " — Skenario " + s.getSkenario().getNama());
             modelRingkasan.setRowCount(0);
             modelRingkasan.addRow(new Object[]{
                 String.format("%.1f", s.getTotalProduksi()),

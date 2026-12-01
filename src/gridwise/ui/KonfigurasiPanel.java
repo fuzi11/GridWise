@@ -11,7 +11,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -29,12 +28,11 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Antarmuka Admin untuk mengelola sumber energi, baterai, dan beban (UC01, UC02, UC03).
+ * Antarmuka Admin modern untuk mengelola sumber energi, baterai, dan beban.
  */
 public class KonfigurasiPanel extends JPanel {
     private final MicrogridController controller;
 
-    // Komponen Tab Sumber Energi
     private DefaultTableModel modelSumber;
     private JTable tabelSumber;
     private JComboBox<String> cbJenisSumber;
@@ -44,13 +42,11 @@ public class KonfigurasiPanel extends JPanel {
     private JLabel lblPesanSumber;
     private String namaSumberDiedit = null;
 
-    // Komponen Tab Baterai
     private JTextField tfKapasitasBaterai;
     private JTextField tfLevelAwalBaterai;
     private JLabel lblInfoBaterai;
     private JLabel lblPesanBaterai;
 
-    // Komponen Tab Beban
     private DefaultTableModel modelBeban;
     private JTable tabelBeban;
     private JTextField tfNamaBeban;
@@ -63,89 +59,114 @@ public class KonfigurasiPanel extends JPanel {
 
     public KonfigurasiPanel(MicrogridController controller) {
         this.controller = controller;
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(ThemeUI.BG_CANVAS);
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
 
         JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.addTab("Sumber Energi", buatTabSumber());
-        tabbedPane.addTab("Baterai", buatTabBaterai());
-        tabbedPane.addTab("Beban", buatTabBeban());
+        tabbedPane.setFont(ThemeUI.FONT_BOLD);
+        tabbedPane.addTab("  Sumber Energi  ", buatTabSumber());
+        tabbedPane.addTab("  Penyimpanan Baterai  ", buatTabBaterai());
+        tabbedPane.addTab("  Beban Listrik  ", buatTabBeban());
 
         add(tabbedPane, BorderLayout.CENTER);
         tampilkanDaftar();
     }
 
     private JPanel buatTabSumber() {
-        JPanel panel = new JPanel(new BorderLayout(12, 12));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(14, 14));
+        panel.setBackground(ThemeUI.BG_CANVAS);
+        panel.setBorder(BorderFactory.createEmptyBorder(12, 6, 6, 6));
 
-        // Panel Kiri: Tabel Daftar Sumber
-        JPanel panelKiri = new JPanel(new BorderLayout(8, 8));
-        JLabel lblJudul = new JLabel("Daftar Sumber Energi");
-        lblJudul.setFont(new Font("SansSerif", Font.BOLD, 14));
-        panelKiri.add(lblJudul, BorderLayout.NORTH);
+        // Kartu Kiri: Tabel Daftar Sumber
+        ThemeUI.RoundedPanel cardKiri = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardKiri.setLayout(new BorderLayout(10, 10));
+        cardKiri.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+
+        JLabel lblJudul = new JLabel("Daftar Sumber Energi Microgrid");
+        lblJudul.setFont(ThemeUI.FONT_SUBTITLE);
+        lblJudul.setForeground(ThemeUI.TEXT_PRIMARY);
+        cardKiri.add(lblJudul, BorderLayout.NORTH);
 
         modelSumber = new DefaultTableModel(
-                new String[]{"Jenis", "Nama", "Kapasitas (kW)", "Prioritas", "Status"}, 0) {
+                new String[]{"Jenis", "Nama Sumber", "Kapasitas (kW)", "Prioritas", "Status"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         tabelSumber = new JTable(modelSumber);
+        ThemeUI.styleTable(tabelSumber);
+        tabelSumber.getColumnModel().getColumn(4).setCellRenderer(new ThemeUI.StatusBadgeRenderer());
         tabelSumber.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelSumber.setRowHeight(24);
-        panelKiri.add(new JScrollPane(tabelSumber), BorderLayout.CENTER);
+
+        JScrollPane scroll = new JScrollPane(tabelSumber);
+        scroll.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        cardKiri.add(scroll, BorderLayout.CENTER);
 
         JPanel panelTombolTabel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JButton btnTambah = new JButton("Tambah Baru");
-        JButton btnUbah = new JButton("Ubah Terpilih");
-        JButton btnHapus = new JButton("Hapus");
+        panelTombolTabel.setOpaque(false);
+        JButton btnTambah = ThemeUI.createSecondaryButton("Tambah Baru");
+        JButton btnUbah = ThemeUI.createBlueButton("Ubah Terpilih");
+        JButton btnHapus = ThemeUI.createDangerButton("Hapus");
         panelTombolTabel.add(btnTambah);
         panelTombolTabel.add(btnUbah);
         panelTombolTabel.add(btnHapus);
-        panelKiri.add(panelTombolTabel, BorderLayout.SOUTH);
+        cardKiri.add(panelTombolTabel, BorderLayout.SOUTH);
 
-        // Panel Kanan: Formulir Sumber Energi
-        JPanel panelForm = new JPanel(new GridBagLayout());
-        panelForm.setBorder(BorderFactory.createTitledBorder("Formulir Sumber Energi"));
-        panelForm.setPreferredSize(new Dimension(330, 0));
+        // Kartu Kanan: Formulir Sumber Energi
+        ThemeUI.RoundedPanel cardForm = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardForm.setLayout(new GridBagLayout());
+        cardForm.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+        cardForm.setPreferredSize(new Dimension(350, 0));
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 8, 5, 8);
+        gbc.insets = new Insets(4, 2, 4, 2);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.weightx = 1.0;
 
+        JLabel lblFormTitle = new JLabel("Formulir Sumber Energi");
+        lblFormTitle.setFont(ThemeUI.FONT_SUBTITLE);
+        lblFormTitle.setForeground(ThemeUI.TEXT_PRIMARY);
+
         cbJenisSumber = new JComboBox<>(new String[]{"Panel Surya", "Turbin Angin", "PLN", "Genset"});
+        ThemeUI.styleComboBox(cbJenisSumber);
         tfNamaSumber = new JTextField();
+        ThemeUI.styleTextField(tfNamaSumber);
         tfKapasitasSumber = new JTextField();
+        ThemeUI.styleTextField(tfKapasitasSumber);
         tfPrioritasSumber = new JTextField();
+        ThemeUI.styleTextField(tfPrioritasSumber);
         tfPrioritasSumber.setEnabled(false);
 
         int y = 0;
-        gbc.gridx = 0; gbc.gridy = y++; panelForm.add(new JLabel("Jenis Sumber:"), gbc);
-        gbc.gridy = y++; panelForm.add(cbJenisSumber, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Nama Unik:"), gbc);
-        gbc.gridy = y++; panelForm.add(tfNamaSumber, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Kapasitas Maksimum (kW):"), gbc);
-        gbc.gridy = y++; panelForm.add(tfKapasitasSumber, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Nomor Prioritas (khusus cadangan):"), gbc);
-        gbc.gridy = y++; panelForm.add(tfPrioritasSumber, gbc);
+        gbc.gridx = 0; gbc.gridy = y++; gbc.insets = new Insets(0, 2, 10, 2);
+        cardForm.add(lblFormTitle, gbc);
 
-        JPanel panelBtnForm = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JButton btnSimpan = new JButton("Simpan");
-        JButton btnBatal = new JButton("Batal");
+        gbc.insets = new Insets(4, 2, 2, 2);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Jenis Sumber"), gbc);
+        gbc.gridy = y++; cardForm.add(cbJenisSumber, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Nama Unik"), gbc);
+        gbc.gridy = y++; cardForm.add(tfNamaSumber, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Kapasitas Maksimum (kW)"), gbc);
+        gbc.gridy = y++; cardForm.add(tfKapasitasSumber, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Nomor Prioritas (khusus sumber cadangan)"), gbc);
+        gbc.gridy = y++; cardForm.add(tfPrioritasSumber, gbc);
+
+        JPanel panelBtnForm = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        panelBtnForm.setOpaque(false);
+        JButton btnSimpan = ThemeUI.createPrimaryButton("Simpan Data");
+        JButton btnBatal = ThemeUI.createSecondaryButton("Batal");
         panelBtnForm.add(btnSimpan);
         panelBtnForm.add(btnBatal);
-        gbc.gridy = y++; panelForm.add(panelBtnForm, gbc);
+        gbc.gridy = y++; cardForm.add(panelBtnForm, gbc);
 
         lblPesanSumber = new JLabel(" ");
-        lblPesanSumber.setForeground(new Color(180, 0, 0));
+        lblPesanSumber.setFont(ThemeUI.FONT_SMALL);
         gbc.gridy = y; gbc.weighty = 1.0; gbc.anchor = GridBagConstraints.NORTHWEST;
-        panelForm.add(lblPesanSumber, gbc);
+        cardForm.add(lblPesanSumber, gbc);
 
         cbJenisSumber.addActionListener(e -> perbaruiStatusFieldPrioritas());
-
         btnTambah.addActionListener(e -> resetFormSumber());
 
         btnUbah.addActionListener(e -> {
@@ -165,7 +186,7 @@ public class KonfigurasiPanel extends JPanel {
             tfKapasitasSumber.setText(kap);
             tfPrioritasSumber.setText("-".equals(prio) ? "" : prio);
             perbaruiStatusFieldPrioritas();
-            tampilkanPesan(lblPesanSumber, "Mode ubah: " + nama, false);
+            tampilkanPesan(lblPesanSumber, "Mode ubah aktif untuk: " + nama, false);
         });
 
         btnHapus.addActionListener(e -> {
@@ -192,119 +213,164 @@ public class KonfigurasiPanel extends JPanel {
         btnSimpan.addActionListener(e -> simpanSumber());
         btnBatal.addActionListener(e -> resetFormSumber());
 
-        panel.add(panelKiri, BorderLayout.CENTER);
-        panel.add(panelForm, BorderLayout.EAST);
+        panel.add(cardKiri, BorderLayout.CENTER);
+        panel.add(cardForm, BorderLayout.EAST);
         return panel;
     }
 
     private JPanel buatTabBaterai() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setBackground(ThemeUI.BG_CANVAS);
+        wrapper.setBorder(BorderFactory.createEmptyBorder(12, 6, 6, 6));
+
+        ThemeUI.RoundedPanel cardBaterai = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardBaterai.setLayout(new GridBagLayout());
+        cardBaterai.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(8, 8, 8, 8);
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        tfKapasitasBaterai = new JTextField(15);
-        tfLevelAwalBaterai = new JTextField(15);
+        JLabel lblJudul = new JLabel("Konfigurasi Unit Penyimpanan Baterai");
+        lblJudul.setFont(ThemeUI.FONT_SUBTITLE);
+        lblJudul.setForeground(ThemeUI.TEXT_PRIMARY);
+
+        tfKapasitasBaterai = new JTextField(18);
+        ThemeUI.styleTextField(tfKapasitasBaterai);
+        tfLevelAwalBaterai = new JTextField(18);
+        ThemeUI.styleTextField(tfLevelAwalBaterai);
+
         lblInfoBaterai = new JLabel();
+        lblInfoBaterai.setFont(ThemeUI.FONT_SMALL);
+        lblInfoBaterai.setForeground(ThemeUI.TEXT_SECONDARY);
+
         lblPesanBaterai = new JLabel(" ");
-        JButton btnSimpanBaterai = new JButton("Simpan Konfigurasi Baterai");
+        lblPesanBaterai.setFont(ThemeUI.FONT_SMALL);
 
-        gbc.gridx = 0; gbc.gridy = 0;
-        panel.add(new JLabel("Kapasitas Maksimum Baterai (kWh):"), gbc);
-        gbc.gridx = 1;
-        panel.add(tfKapasitasBaterai, gbc);
+        JButton btnSimpanBaterai = ThemeUI.createPrimaryButton("Simpan Konfigurasi Baterai");
 
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        cardBaterai.add(lblJudul, gbc);
+
+        gbc.gridwidth = 1;
         gbc.gridx = 0; gbc.gridy = 1;
-        panel.add(new JLabel("Level Awal Energi (kWh):"), gbc);
+        cardBaterai.add(buatLabelForm("Kapasitas Maksimum Baterai (kWh)"), gbc);
         gbc.gridx = 1;
-        panel.add(tfLevelAwalBaterai, gbc);
+        cardBaterai.add(tfKapasitasBaterai, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
-        panel.add(lblInfoBaterai, gbc);
+        gbc.gridx = 0; gbc.gridy = 2;
+        cardBaterai.add(buatLabelForm("Level Awal Energi Simulasi (kWh)"), gbc);
+        gbc.gridx = 1;
+        cardBaterai.add(tfLevelAwalBaterai, gbc);
 
-        gbc.gridy = 3;
-        panel.add(btnSimpanBaterai, gbc);
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
+        cardBaterai.add(lblInfoBaterai, gbc);
 
-        gbc.gridy = 4;
-        panel.add(lblPesanBaterai, gbc);
+        gbc.gridy = 4; gbc.fill = GridBagConstraints.NONE;
+        cardBaterai.add(btnSimpanBaterai, gbc);
+
+        gbc.gridy = 5; gbc.fill = GridBagConstraints.HORIZONTAL;
+        cardBaterai.add(lblPesanBaterai, gbc);
 
         btnSimpanBaterai.addActionListener(e -> simpanBaterai());
 
-        JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.add(panel, BorderLayout.NORTH);
+        wrapper.add(cardBaterai, BorderLayout.NORTH);
         return wrapper;
     }
 
     private JPanel buatTabBeban() {
-        JPanel panel = new JPanel(new BorderLayout(12, 12));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(14, 14));
+        panel.setBackground(ThemeUI.BG_CANVAS);
+        panel.setBorder(BorderFactory.createEmptyBorder(12, 6, 6, 6));
 
-        JPanel panelKiri = new JPanel(new BorderLayout(8, 8));
-        JLabel lblJudul = new JLabel("Daftar Beban Listrik");
-        lblJudul.setFont(new Font("SansSerif", Font.BOLD, 14));
-        panelKiri.add(lblJudul, BorderLayout.NORTH);
+        ThemeUI.RoundedPanel cardKiri = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardKiri.setLayout(new BorderLayout(10, 10));
+        cardKiri.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+
+        JLabel lblJudul = new JLabel("Daftar Beban Konsumen Listrik");
+        lblJudul.setFont(ThemeUI.FONT_SUBTITLE);
+        lblJudul.setForeground(ThemeUI.TEXT_PRIMARY);
+        cardKiri.add(lblJudul, BorderLayout.NORTH);
 
         modelBeban = new DefaultTableModel(
-                new String[]{"Nama", "Daya (kW)", "Jam Mulai", "Jam Selesai", "Prioritas"}, 0) {
+                new String[]{"Nama Beban", "Daya (kW)", "Jam Mulai", "Jam Selesai", "Prioritas"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         tabelBeban = new JTable(modelBeban);
+        ThemeUI.styleTable(tabelBeban);
         tabelBeban.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelBeban.setRowHeight(24);
-        panelKiri.add(new JScrollPane(tabelBeban), BorderLayout.CENTER);
+
+        JScrollPane scroll = new JScrollPane(tabelBeban);
+        scroll.setBorder(BorderFactory.createLineBorder(ThemeUI.BORDER_LIGHT));
+        cardKiri.add(scroll, BorderLayout.CENTER);
 
         JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JButton btnTambah = new JButton("Tambah Baru");
-        JButton btnUbah = new JButton("Ubah Terpilih");
-        JButton btnHapus = new JButton("Hapus");
+        panelTombol.setOpaque(false);
+        JButton btnTambah = ThemeUI.createSecondaryButton("Tambah Baru");
+        JButton btnUbah = ThemeUI.createBlueButton("Ubah Terpilih");
+        JButton btnHapus = ThemeUI.createDangerButton("Hapus");
         panelTombol.add(btnTambah);
         panelTombol.add(btnUbah);
         panelTombol.add(btnHapus);
-        panelKiri.add(panelTombol, BorderLayout.SOUTH);
+        cardKiri.add(panelTombol, BorderLayout.SOUTH);
 
-        JPanel panelForm = new JPanel(new GridBagLayout());
-        panelForm.setBorder(BorderFactory.createTitledBorder("Formulir Beban"));
-        panelForm.setPreferredSize(new Dimension(330, 0));
+        ThemeUI.RoundedPanel cardForm = new ThemeUI.RoundedPanel(14, Color.WHITE, ThemeUI.BORDER_LIGHT);
+        cardForm.setLayout(new GridBagLayout());
+        cardForm.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+        cardForm.setPreferredSize(new Dimension(350, 0));
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(4, 8, 4, 8);
+        gbc.insets = new Insets(3, 2, 3, 2);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.weightx = 1.0;
 
+        JLabel lblFormTitle = new JLabel("Formulir Beban Listrik");
+        lblFormTitle.setFont(ThemeUI.FONT_SUBTITLE);
+        lblFormTitle.setForeground(ThemeUI.TEXT_PRIMARY);
+
         tfNamaBeban = new JTextField();
+        ThemeUI.styleTextField(tfNamaBeban);
         tfDayaBeban = new JTextField();
+        ThemeUI.styleTextField(tfDayaBeban);
         tfJamMulai = new JTextField();
+        ThemeUI.styleTextField(tfJamMulai);
         tfJamSelesai = new JTextField();
+        ThemeUI.styleTextField(tfJamSelesai);
         tfPrioritasBeban = new JTextField();
+        ThemeUI.styleTextField(tfPrioritasBeban);
 
         int y = 0;
-        gbc.gridx = 0; gbc.gridy = y++; panelForm.add(new JLabel("Nama Beban:"), gbc);
-        gbc.gridy = y++; panelForm.add(tfNamaBeban, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Daya (kW):"), gbc);
-        gbc.gridy = y++; panelForm.add(tfDayaBeban, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Jam Mulai (0 - 23):"), gbc);
-        gbc.gridy = y++; panelForm.add(tfJamMulai, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Jam Selesai (1 - 24):"), gbc);
-        gbc.gridy = y++; panelForm.add(tfJamSelesai, gbc);
-        gbc.gridy = y++; panelForm.add(new JLabel("Prioritas (1 = Tertinggi, 2, 3):"), gbc);
-        gbc.gridy = y++; panelForm.add(tfPrioritasBeban, gbc);
+        gbc.gridx = 0; gbc.gridy = y++; gbc.insets = new Insets(0, 2, 8, 2);
+        cardForm.add(lblFormTitle, gbc);
 
-        JPanel panelBtnForm = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        JButton btnSimpan = new JButton("Simpan");
-        JButton btnBatal = new JButton("Batal");
+        gbc.insets = new Insets(3, 2, 2, 2);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Nama Beban"), gbc);
+        gbc.gridy = y++; cardForm.add(tfNamaBeban, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Daya Beban (kW)"), gbc);
+        gbc.gridy = y++; cardForm.add(tfDayaBeban, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Jam Mulai (0 - 23)"), gbc);
+        gbc.gridy = y++; cardForm.add(tfJamMulai, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Jam Selesai (1 - 24)"), gbc);
+        gbc.gridy = y++; cardForm.add(tfJamSelesai, gbc);
+        gbc.gridy = y++; cardForm.add(buatLabelForm("Prioritas (1 = Tertinggi, 2, 3)"), gbc);
+        gbc.gridy = y++; cardForm.add(tfPrioritasBeban, gbc);
+
+        JPanel panelBtnForm = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        panelBtnForm.setOpaque(false);
+        JButton btnSimpan = ThemeUI.createPrimaryButton("Simpan Data");
+        JButton btnBatal = ThemeUI.createSecondaryButton("Batal");
         panelBtnForm.add(btnSimpan);
         panelBtnForm.add(btnBatal);
-        gbc.gridy = y++; panelForm.add(panelBtnForm, gbc);
+        gbc.gridy = y++; cardForm.add(panelBtnForm, gbc);
 
         lblPesanBeban = new JLabel(" ");
+        lblPesanBeban.setFont(ThemeUI.FONT_SMALL);
         gbc.gridy = y; gbc.weighty = 1.0; gbc.anchor = GridBagConstraints.NORTHWEST;
-        panelForm.add(lblPesanBeban, gbc);
+        cardForm.add(lblPesanBeban, gbc);
 
         btnTambah.addActionListener(e -> resetFormBeban());
 
@@ -320,7 +386,7 @@ public class KonfigurasiPanel extends JPanel {
             tfJamMulai.setText(modelBeban.getValueAt(row, 2).toString());
             tfJamSelesai.setText(modelBeban.getValueAt(row, 3).toString());
             tfPrioritasBeban.setText(modelBeban.getValueAt(row, 4).toString());
-            tampilkanPesan(lblPesanBeban, "Mode ubah: " + namaBebanDiedit, false);
+            tampilkanPesan(lblPesanBeban, "Mode ubah aktif untuk: " + namaBebanDiedit, false);
         });
 
         btnHapus.addActionListener(e -> {
@@ -347,9 +413,16 @@ public class KonfigurasiPanel extends JPanel {
         btnSimpan.addActionListener(e -> simpanBeban());
         btnBatal.addActionListener(e -> resetFormBeban());
 
-        panel.add(panelKiri, BorderLayout.CENTER);
-        panel.add(panelForm, BorderLayout.EAST);
+        panel.add(cardKiri, BorderLayout.CENTER);
+        panel.add(cardForm, BorderLayout.EAST);
         return panel;
+    }
+
+    private JLabel buatLabelForm(String teks) {
+        JLabel lbl = new JLabel(teks);
+        lbl.setFont(ThemeUI.FONT_BOLD);
+        lbl.setForeground(ThemeUI.TEXT_SECONDARY);
+        return lbl;
     }
 
     public void tampilkanDaftar() {
@@ -399,7 +472,7 @@ public class KonfigurasiPanel extends JPanel {
             resetFormSumber();
             tampilkanDaftar();
         } catch (NumberFormatException ex) {
-            tampilkanPesan(lblPesanSumber, "Kapasitas dan prioritas harus berupa angka yang valid.", true);
+            tampilkanPesan(lblPesanSumber, "Kapasitas dan prioritas harus berupa angka valid.", true);
         } catch (ValidasiException | PenyimpananException ex) {
             tampilkanPesan(lblPesanSumber, ex.getMessage(), true);
         }
@@ -413,7 +486,7 @@ public class KonfigurasiPanel extends JPanel {
             tampilkanDaftar();
             tampilkanPesan(lblPesanBaterai, "Konfigurasi baterai berhasil disimpan.", false);
         } catch (NumberFormatException ex) {
-            tampilkanPesan(lblPesanBaterai, "Kapasitas dan level awal harus berupa angka yang valid.", true);
+            tampilkanPesan(lblPesanBaterai, "Kapasitas dan level awal harus berupa angka valid.", true);
         } catch (ValidasiException | PenyimpananException ex) {
             tampilkanPesan(lblPesanBaterai, ex.getMessage(), true);
         }
@@ -437,7 +510,7 @@ public class KonfigurasiPanel extends JPanel {
             resetFormBeban();
             tampilkanDaftar();
         } catch (NumberFormatException ex) {
-            tampilkanPesan(lblPesanBeban, "Daya, jam, dan prioritas harus berupa angka yang valid.", true);
+            tampilkanPesan(lblPesanBeban, "Daya, jam, dan prioritas harus berupa angka valid.", true);
         } catch (ValidasiException | PenyimpananException ex) {
             tampilkanPesan(lblPesanBeban, ex.getMessage(), true);
         }
@@ -473,7 +546,7 @@ public class KonfigurasiPanel extends JPanel {
     }
 
     private void tampilkanPesan(JLabel label, String pesan, boolean error) {
-        label.setForeground(error ? new Color(180, 0, 0) : new Color(0, 120, 40));
-        label.setText("<html><body style='width: 260px'>" + pesan + "</body></html>");
+        label.setForeground(error ? ThemeUI.DANGER_RED : ThemeUI.PRIMARY_EMERALD);
+        label.setText("<html><body style='width: 270px'>" + pesan + "</body></html>");
     }
 }
