@@ -1,13 +1,20 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package gridwise.model;
 
-/**
- *
- * @author ASUS
- */
-public class TurbinAngin {
-    
+import gridwise.exception.ValidasiException;
+
+public class TurbinAngin extends SumberTerbarukan {
+
+    public TurbinAngin(String nama, double kapasitasMaks) throws ValidasiException {
+        super(nama, kapasitasMaks);
+    }
+
+    @Override
+    protected double hitungFaktor(SkenarioCuaca sc, int jamHari) {
+        return sc.getFaktorAngin(jamHari);
+    }
+
+    @Override
+    public String getJenis() {
+        return "Turbin Angin";
+    }
 }

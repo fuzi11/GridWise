@@ -1,13 +1,20 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package gridwise.model;
 
-/**
- *
- * @author ASUS
- */
-public class PanelSurya {
-    
+import gridwise.exception.ValidasiException;
+
+public class PanelSurya extends SumberTerbarukan {
+
+    public PanelSurya(String nama, double kapasitasMaks) throws ValidasiException {
+        super(nama, kapasitasMaks);
+    }
+
+    @Override
+    protected double hitungFaktor(SkenarioCuaca sc, int jamHari) {
+        return sc.getIntensitasMatahari(jamHari);
+    }
+
+    @Override
+    public String getJenis() {
+        return "Panel Surya";
+    }
 }
